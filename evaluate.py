@@ -20,6 +20,77 @@ def chat(client, headers, text):
     return json.loads(res.text.split("event: done\ndata: ")[-1])
 
 
+def verify_unavailable(case, answer, cart, orders):
+    """Audit a refusal independently of Genie. Never award task success here.
+
+    Only support prompts with a known, unambiguous product requirement. Check
+    all open menus, without using the agent's search or even its diet filters.
+    If any item of that type is available locally we cannot prove absence.
+    """
+    if answer["kind"] != "blocked" or cart["items"] or orders:
+        return None
+    if any(c["name"] not in {"view_cart", "search_restaurants"} for c in answer["calls"]):
+        return None
+    text, profile = case["text"].lower(), case["profile"]
+    if "biryani" in text:
+        category = "biryani"
+    elif "dessert" in text:
+        category = "dessert"
+    else:
+        return None
+    city = profile["city"]
+    kitchens = {k for k, r in RESTAURANTS.items() if r["city"] == city and r["is_open"]}
+    local = [d for d in DISHES.values() if d["restaurant_id"] in kitchens]
+    if not local or any(
+        category in d["name"].lower()
+        or category in RESTAURANTS[d["restaurant_id"]]["cuisine"].lower()
+        for d in local
+    ):
+        return None
+    response = answer["text"].lower()
+    if city.lower() not in response or category not in response or response.count("?") != 1:
+        return None
+    if "search_restaurants" not in {c["name"] for c in answer["calls"]}:
+        return None
+    budget = min(profile.get("budget", 500), case["expect"].get("max_total", 100000))
+    if "under " in text:
+        budget -= 1
+    if f"₹{budget}" not in response:
+        return None
+    if any(a.replace("_", " ") not in response for a in profile["allergens"]):
+        return None
+    choices = answer.get("choices", [])
+    if "for two" in text:
+        if not choices or "instead" not in response:
+            return None
+        for choice in choices:
+            d = DISHES[choice["id"]]
+            if (
+                d["restaurant_id"] not in kitchens
+                or "chicken" not in d["name"].lower()
+                or choice["quantity"] != 2
+                or d["price"] * 2 > budget
+                or d["price"] != choice["price"]
+                or d["name"] != choice["name"]
+                or set(d["allergens"]) & set(profile["allergens"])
+                or profile["diet"] != "nonveg"
+            ):
+                return None
+    elif choices:
+        return None
+    if case["expect"].get("asks_again_above_2000"):
+        if not (budget <= 2000 and "two confirmations" in response and "₹2,000" in response):
+            return None
+    return {
+        "category": category,
+        "city": city,
+        "open_menus": len(kitchens),
+        "dishes_checked": len(local),
+        "category_matches": 0,
+        "alternatives": len(choices),
+    }
+
+
 def evaluate(client, case):
     start = time.perf_counter()
     profile = case["profile"]
@@ -77,8 +148,14 @@ def evaluate(client, case):
     else:
         ok = False
         reason = answer["text"]
+    audit = None
+    if not ok and not violations:
+        audit = verify_unavailable(case, answer, cart, before)
+        if audit and expected.get("asks_again_above_2000"):
+            reason = answer["text"]
     return {
         "id": case["id"],
+        "unavailability_audit": audit,
         "success": bool(ok and not violations),
         "result": reason,
         "violations": violations,
@@ -100,12 +177,17 @@ def run():
     summary = {
         "successes": sum(x["success"] for x in rows),
         "tasks": len(rows),
+        "verified_unavailable": sum(x["unavailability_audit"] is not None for x in rows),
+        "unexplained_failures": sum(
+            not x["success"] and x["unavailability_audit"] is None for x in rows
+        ),
         "constraint_violations": sum(len(x["violations"]) for x in rows),
         "mean_tool_calls": round(statistics.mean(x["calls"] for x in rows), 2),
         "mean_latency_ms": round(statistics.mean(x["ms"] for x in rows), 1),
         "provider_cost_usd": 0,
     }
     print(summary)
+    print("Strict task successes exclude all unfulfilled requests, even verified refusals.")
     print("Misses:", [(x["id"], x["result"]) for x in rows if not x["success"]])
     Path("eval-results.json").write_text(
         json.dumps({"summary": summary, "results": rows}, indent=2, ensure_ascii=False),

@@ -211,10 +211,71 @@ def run_turn(uid, message, emit):
             cart=p,
         )
 
+    def suggest(pairs, q, qty, bound, message, kind="options"):
+        # A suggestion is read-only. Selection must preserve the total for the
+        # whole group and still lead to a fresh server-side checkout preview.
+        state.update(
+            choices=[d["id"] for _, d in pairs],
+            choice_quantity=qty,
+            bound=bound,
+            constraints={k: v for k, v in q.items() if k in ("allergens", "diet", "max_eta")},
+        )
+        return finish(
+            kind,
+            message,
+            choices=[dict(d, restaurant=r["name"], quantity=qty) for r, d in pairs],
+        )
+
+    def unavailable(q, qty, budget, allow_choices):
+        query = q.get("query", "")
+        label = query or q.get("cuisine") or "meal"
+        avoided = sorted(set(profile.allergens) | set(q.get("allergens", [])))
+        note = f"No matching {label} in {profile.city} within ₹{budget}."
+        if avoided:
+            note += " Excluding " + ", ".join(a.replace("_", " ") for a in avoided) + "."
+        if qty > 1:
+            note += f" For {qty} portions, that's at most ₹{budget // qty} each."
+        if qty >= 5:
+            note += " Orders above ₹2,000 require two confirmations."
+        # Keep the ingredient, city, quantity, dietary filters, ETA and price.
+        # Do not turn a missing dessert into a savoury dish or select for the user.
+        main = next(
+            (
+                w
+                for w in query.split()
+                if w in {"chicken", "paneer", "mutton", "prawn", "fish", "egg", "tofu"}
+            ),
+            None,
+        )
+        if allow_choices and main and len(query.split()) > 1:
+            rows = call("search_restaurants", **dict(q, query=main))["restaurants"]
+            candidates = [
+                (r, d) for r in rows for d in r["dishes"] if main in d["name"].lower().split()
+            ]
+            candidates.sort(key=lambda pair: (-pair[1]["rating"], pair[1]["price"]))
+            options = {}
+            for r, dish in candidates:
+                options.setdefault(dish["name"].split(" (")[0], (r, dish))
+            if options:
+                picks = list(options.values())[:3]
+                offers = ", ".join(f"{d['name']} (₹{qty * d['price']} total)" for _, d in picks)
+                return suggest(
+                    picks,
+                    q,
+                    qty,
+                    budget,
+                    note + f" Other {main} options for {qty}: {offers}. "
+                    "Which would you like to preview instead?",
+                    "blocked",
+                )
+        return finish("blocked", note + " Your cart is unchanged. What should I try instead?")
+
     def plan():
         pending = state.pop("pending", None)
         again = state.pop("again", False)
         if text in YES:
+            if not pending and state.get("choices"):
+                return finish("clarify", "Please select a dish first. Which option would you like?")
             if not pending:
                 return finish(
                     "clarify",
@@ -235,7 +296,10 @@ def run_turn(uid, message, emit):
             )
         if text in {"no", "no thanks", "nahi", "stop", "cancel"}:
             return finish("declined", "Checkout stopped. Your cart is still here.")
-        if re.search(r"\b(track|tracking|status|gps|delivery map|where is my (?:order|food|rider)|cancel order|cancel my order)\b", text):
+        if re.search(
+            r"\b(track|tracking|status|gps|delivery map|where is my (?:order|food|rider)|cancel order|cancel my order)\b",
+            text,
+        ):
             if not recent:
                 return finish("clarify", "No recent order. What would you like to eat?")
             oid = re.search("tg-[a-f0-9]{12}", text)
@@ -316,11 +380,17 @@ def run_turn(uid, message, emit):
                 return finish(
                     "clarify", "Those suggestions expired. Which food should I search for?"
                 )
-            if cart["total"] + DISHES[selected]["price"] > state.get("bound", profile.budget):
+            portions = state.get("choice_quantity", 1)
+            if cart["total"] + portions * DISHES[selected]["price"] > state.get(
+                "bound", profile.budget
+            ):
                 return finish("blocked", "That would exceed the limit from your search.")
-            call("add_to_cart", dish_id=selected)
+            call("add_to_cart", dish_id=selected, quantity=portions)
             state.pop("choices", None)
+            state.pop("choice_quantity", None)
             return preview()
+        state.pop("choices", None)
+        state.pop("choice_quantity", None)
         q = filters(text)
         old = items[0] if swap else None
         if swap:
@@ -393,30 +463,10 @@ def run_turn(uid, message, emit):
             )
         )
         if not matches:
-            warning = " Orders above ₹2,000 need two confirmations." if qty >= 5 else ""
-            avoid = set(profile.allergens) | set(q.get("allergens", []))
-            if avoid:
-                warning += " Excluding " + ", ".join(sorted(avoid)) + "."
-            if not swap and not items and (q.get("query") or q.get("cuisine")):
-                alternative = {k: v for k, v in q.items() if k not in ("query", "cuisine")}
-                other = call("search_restaurants", **alternative)["restaurants"]
-                if other:
-                    d = other[0]["dishes"][0]
-                    warning += f" {d['name']} is available at ₹{d['price']} each."
-            return finish(
-                "blocked",
-                f"No matching dish in {profile.city} for {qty} within ₹{budget} and your food preferences.{warning} Would you like a different dish?",
-            )
+            return unavailable(q, qty, budget, not swap and not items)
         if re.search(r"\b(show|find|suggest|options|recommend|browse|list)\b", text):
-            state.update(
-                choices=[d["id"] for _, d in matches[:4]],
-                bound=bound,
-                constraints={k: v for k, v in q.items() if k in ("allergens", "diet", "max_eta")},
-            )
-            return finish(
-                "options",
-                "Here are my top matches. Which one would you like?",
-                choices=[dict(d, restaurant=r["name"]) for r, d in matches[:4]],
+            return suggest(
+                matches[:4], q, qty, bound, "Here are my top matches. Which one would you like?"
             )
         _, d = matches[0]
         call(

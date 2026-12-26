@@ -2,9 +2,9 @@
 
 ## Three-line submission draft
 
-I built a Python food-ordering demo that connects a streaming web chat and eight authenticated MCP tools to 120 restaurants across six cities.<br>
+Twiggy Genie connects a streaming web chat and eight authenticated MCP tools to 120 restaurants across six cities.<br>
 The backend enforces diet, allergen and budget checks, expires checkout previews and requires a second approval above ₹2,000.<br>
-Genie handles follow-up edits and live tracking. It completed 35 of 40 supplied intents with zero detected constraint violations in local evaluation.
+In local evaluation, 35 of 40 intents passed with zero detected constraint violations. Five requests had no local menu match.
 
 ## Two-minute demonstration
 
@@ -19,9 +19,9 @@ Genie handles follow-up edits and live tracking. It completed 35 of 40 supplied 
 
 **When does Genie ask?** It asks one question when a dish, edit target or restaurant is unclear. A sufficiently specific request can build a cart, but the user still sees the exact price and must approve it. A hard budget cannot be raised by conversation.
 
-**What failed?** Delhi returned a chicken dish because its restaurant contained “Biryani” in the name. The search combined terms across fields. Requiring a match inside one field removed that false positive. The case still counts as a task miss because the requested meal is unavailable.
+**What failed?** Delhi returned a chicken dish because its restaurant contained “Biryani” in the name. The search combined terms across fields. Requiring a match inside one field removed that false positive. The case still counts as a task miss because the requested meal is unavailable. Show Delhi, non-vegetarian, ₹500 and ask for chicken biryani for two. Genie offers two-portion chicken alternatives. A bare yes cannot pick one. Select one to see a fresh preview. The unavailability audit checks every open menu separately from the planner.
 
-**What would you improve?** Test more paraphrases in multiple languages, add persistent hosted storage, a verified address lookup and a user-controlled approval screen for third-party assistants.
+**What would you improve?** Test more paraphrases in multiple languages, add a verified address lookup and a user-controlled approval screen for third-party assistants.
 
 ## Release checklist
 

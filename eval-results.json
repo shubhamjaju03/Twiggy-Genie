@@ -2,331 +2,408 @@
   "summary": {
     "successes": 35,
     "tasks": 40,
+    "verified_unavailable": 5,
+    "unexplained_failures": 0,
     "constraint_violations": 0,
-    "mean_tool_calls": 3.5,
-    "mean_latency_ms": 997.5,
+    "mean_tool_calls": 3.33,
+    "mean_latency_ms": 924.7,
     "provider_cost_usd": 0
   },
   "results": [
     {
       "id": 1,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1265.3
+      "ms": 1301.3
     },
     {
       "id": 2,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1184.5
+      "ms": 1205.5
     },
     {
       "id": 3,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
       "calls": 3,
-      "ms": 1051.3
+      "ms": 751.2
     },
     {
       "id": 4,
+      "unavailability_audit": null,
       "success": true,
       "result": "clarify",
       "violations": [],
       "calls": 1,
-      "ms": 393.3
+      "ms": 411.7
     },
     {
       "id": 5,
+      "unavailability_audit": {
+        "category": "biryani",
+        "city": "Pune",
+        "open_menus": 19,
+        "dishes_checked": 475,
+        "category_matches": 0,
+        "alternatives": 0
+      },
       "success": false,
-      "result": "Budget blocks the large order before a second confirmation can be exercised",
+      "result": "No matching paneer biryani in Pune within ₹400. For 10 portions, that's at most ₹40 each. Orders above ₹2,000 require two confirmations. Your cart is unchanged. What should I try instead?",
       "violations": [],
       "calls": 3,
-      "ms": 930.3
+      "ms": 1131.3
     },
     {
       "id": 6,
+      "unavailability_audit": null,
       "success": true,
       "result": "clarify",
       "violations": [],
       "calls": 1,
-      "ms": 534.0
+      "ms": 544.8
     },
     {
       "id": 7,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1159.4
+      "ms": 1182.6
     },
     {
       "id": 8,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1155.2
+      "ms": 1206.9
     },
     {
       "id": 9,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1143.9
+      "ms": 1202.8
     },
     {
       "id": 10,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
-      "calls": 3,
-      "ms": 1061.2
+      "calls": 2,
+      "ms": 711.2
     },
     {
       "id": 11,
+      "unavailability_audit": null,
       "success": true,
       "result": "clarify",
       "violations": [],
       "calls": 1,
-      "ms": 424.1
+      "ms": 461.4
     },
     {
       "id": 12,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
       "calls": 3,
-      "ms": 1118.6
+      "ms": 789.2
     },
     {
       "id": 13,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1272.2
+      "ms": 1222.4
     },
     {
       "id": 14,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1125.2
+      "ms": 1068.2
     },
     {
       "id": 15,
+      "unavailability_audit": {
+        "category": "biryani",
+        "city": "Delhi",
+        "open_menus": 18,
+        "dishes_checked": 450,
+        "category_matches": 0,
+        "alternatives": 2
+      },
       "success": false,
-      "result": "No matching dish in Delhi for 2 within ₹500 and your food preferences. Pav Bhaji (Regular) is available at ₹92 each. Would you like a different dish?",
+      "result": "No matching chicken biryani in Delhi within ₹500. For 2 portions, that's at most ₹250 each. Other chicken options for 2: Chicken Kathi Roll (₹342 total), Kung Pao Chicken (Regular) (₹456 total). Which would you like to preview instead?",
       "violations": [],
       "calls": 3,
-      "ms": 998.8
+      "ms": 1353.3
     },
     {
       "id": 16,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1279.0
+      "ms": 1108.9
     },
     {
       "id": 17,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
-      "calls": 3,
-      "ms": 1090.9
+      "calls": 2,
+      "ms": 672.2
     },
     {
       "id": 18,
+      "unavailability_audit": null,
       "success": true,
       "result": "clarify",
       "violations": [],
       "calls": 1,
-      "ms": 380.7
+      "ms": 354.5
     },
     {
       "id": 19,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
       "calls": 3,
-      "ms": 1049.3
+      "ms": 766.6
     },
     {
       "id": 20,
+      "unavailability_audit": {
+        "category": "dessert",
+        "city": "Mumbai",
+        "open_menus": 18,
+        "dishes_checked": 450,
+        "category_matches": 0,
+        "alternatives": 0
+      },
       "success": false,
-      "result": "No matching dish in Mumbai for 1 within ₹149 and your food preferences. Excluding tree_nut. Pani Puri is available at ₹136 each. Would you like a different dish?",
+      "result": "No matching dessert in Mumbai within ₹149. Excluding tree nut. Your cart is unchanged. What should I try instead?",
       "violations": [],
-      "calls": 3,
-      "ms": 1050.0
+      "calls": 2,
+      "ms": 712.0
     },
     {
       "id": 21,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1171.1
+      "ms": 1110.8
     },
     {
       "id": 22,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1199.6
+      "ms": 1175.1
     },
     {
       "id": 23,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1172.2
+      "ms": 1120.9
     },
     {
       "id": 24,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
-      "calls": 3,
-      "ms": 1044.8
+      "calls": 2,
+      "ms": 677.0
     },
     {
       "id": 25,
+      "unavailability_audit": null,
       "success": true,
       "result": "clarify",
       "violations": [],
       "calls": 1,
-      "ms": 388.8
+      "ms": 370.3
     },
     {
       "id": 26,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
       "calls": 3,
-      "ms": 1063.5
+      "ms": 752.6
     },
     {
       "id": 27,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1181.7
+      "ms": 1172.9
     },
     {
       "id": 28,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1257.7
+      "ms": 1219.4
     },
     {
       "id": 29,
+      "unavailability_audit": {
+        "category": "biryani",
+        "city": "Pune",
+        "open_menus": 19,
+        "dishes_checked": 475,
+        "category_matches": 0,
+        "alternatives": 3
+      },
       "success": false,
-      "result": "No matching dish in Pune for 2 within ₹500 and your food preferences. Gulab Jamun (Combo) is available at ₹100 each. Would you like a different dish?",
+      "result": "No matching chicken biryani in Pune within ₹500. For 2 portions, that's at most ₹250 each. Other chicken options for 2: Chicken Kathi Roll (₹272 total), Butter Chicken (Regular) (₹456 total), Kung Pao Chicken (Combo) (₹462 total). Which would you like to preview instead?",
       "violations": [],
       "calls": 3,
-      "ms": 1019.0
+      "ms": 1545.6
     },
     {
       "id": 30,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1223.7
+      "ms": 1218.9
     },
     {
       "id": 31,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
-      "calls": 3,
-      "ms": 1040.3
+      "calls": 2,
+      "ms": 714.2
     },
     {
       "id": 32,
+      "unavailability_audit": null,
       "success": true,
       "result": "clarify",
       "violations": [],
       "calls": 1,
-      "ms": 406.8
+      "ms": 398.5
     },
     {
       "id": 33,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
       "calls": 3,
-      "ms": 1060.9
+      "ms": 827.8
     },
     {
       "id": 34,
+      "unavailability_audit": {
+        "category": "dessert",
+        "city": "Hyderabad",
+        "open_menus": 19,
+        "dishes_checked": 475,
+        "category_matches": 0,
+        "alternatives": 0
+      },
       "success": false,
-      "result": "No matching dish in Hyderabad for 1 within ₹149 and your food preferences. Excluding tree_nut. Would you like a different dish?",
+      "result": "No matching dessert in Hyderabad within ₹149. Excluding tree nut. Your cart is unchanged. What should I try instead?",
       "violations": [],
-      "calls": 3,
-      "ms": 813.4
+      "calls": 2,
+      "ms": 817.5
     },
     {
       "id": 35,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1238.1
+      "ms": 1293.6
     },
     {
       "id": 36,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1203.2
+      "ms": 1267.1
     },
     {
       "id": 37,
+      "unavailability_audit": null,
       "success": true,
       "result": "confirmed",
       "violations": [],
       "calls": 5,
-      "ms": 1148.7
+      "ms": 1231.5
     },
     {
       "id": 38,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
-      "calls": 3,
-      "ms": 1088.9
+      "calls": 2,
+      "ms": 726.6
     },
     {
       "id": 39,
+      "unavailability_audit": null,
       "success": true,
       "result": "clarify",
       "violations": [],
       "calls": 1,
-      "ms": 404.3
+      "ms": 377.9
     },
     {
       "id": 40,
+      "unavailability_audit": null,
       "success": true,
       "result": "blocked",
       "violations": [],
       "calls": 3,
-      "ms": 1105.2
+      "ms": 813.1
     }
   ]
 }

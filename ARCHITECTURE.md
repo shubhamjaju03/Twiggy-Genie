@@ -6,6 +6,25 @@ A restaurant can describe food. Only an authenticated caller can request an acti
 
 Cloudflare Pages serves the public web assets. Its Worker rejects foreign browser origins, authenticates bearer tokens against Cloudflare D1 and disables dynamic caching. The stateless Python engine in Singapore receives only the state needed for that operation. It never receives the production bearer token or D1 credentials. Local and hosted modes share the same policy code.
 
+### Hosted request flow
+
+```mermaid
+flowchart TD
+  Web["Genie web chat"] -->|Chat, cart and tracking| Edge["Cloudflare Pages Worker"]
+  External["MCP client"] -->|Bearer POST /mcp| Edge
+  Edge -->|Read session and account| DB[("Cloudflare D1")]
+  Edge -->|One account snapshot| Python["FastAPI on Render"]
+  Python --> Planner["Genie planner"]
+  Planner --> Tools["MCP dispatcher"]
+  Python --> Tools
+  Tools --> Commerce["Commerce policies"]
+  Commerce --> Catalog["Restaurant and dish JSON"]
+  Commerce --> Result["Validated result and proposed updates"]
+  Result --> Edge
+  Edge -->|Atomic write with revision check| DB
+  Edge -->|Chat and order events| Web
+```
+
 ### Production persistence
 
 1. The Worker owns accounts, sessions, orders and rate limits. D1 stores only session digests. Signup and login use the Python scrypt functions over HTTPS. A verifier is never returned to the browser.
@@ -36,6 +55,8 @@ The local server is one Python process. Genie uses the same JSON-RPC dispatcher,
 
 ## Data model
 
+In production, D1 stores an account UUID, optional login verifier, JSON state, random revision and creation time in `accounts`. Sessions and orders reference the account UUID. The order key is `(uid, id)`. The `limits` table counts requests in short-lived buckets. The local database and the per-request working copy use the following schema.
+
 | Entity | Identity and contents |
 | --- | --- |
 | users | Integer primary key, optional unique email and salted scrypt password hash, JSON profile, cart, active preview and chat state |
@@ -56,14 +77,19 @@ Cart quantities are keyed by dish ID. Prices and ownership never come from reque
 
 ## How the planner chooses
 
-A specific dish, cuisine or constraint can start a search. Vague requests, missing context, conflicting options and unidentified restaurants produce a question. Search results are ranked by dish rating, ETA and price. The planner divides the remaining budget by quantity before searching. A request for options returns selectable dishes. A direct meal request builds a preview. A substitute is never silently ordered. Quantity changes and single-item swaps require a fresh preview. A failed swap leaves the previous basket intact.
+A specific dish, cuisine or constraint can start a search. Vague requests, missing context, conflicting options and unidentified restaurants produce a question. Search results are ranked by dish rating, ETA and price. The planner divides the remaining budget by quantity before searching. A request for options returns selectable dishes. A direct meal request builds a preview. A substitute is never silently ordered. Quantity changes and single-item swaps require a fresh preview. A failed swap leaves the previous basket intact. If the exact dish is unavailable, Genie may offer alternatives with the same main ingredient, quantity, city, spending limit and dietary filters. A bare yes cannot select an alternative. Selecting an option creates a new preview.
 
 Diet, allergens, city, availability, budget and approval are enforced independently of any model. Vegetarian excludes egg and meat. Jain requires both vegetarian classification and a positive Jain flag. Eggetarian accepts egg and vegetarian dishes. Allergy checks are limited to the provided metadata. They cannot verify kitchen cross-contact or missing ingredient labels.
 
 ## Assumptions and trade-offs
 
 - Travel is great-circle distance divided by 25 km/h, rounded up to a minute. Prep happens in parallel, so the basket uses the slowest line. Coordinates are optional. Text addresses alone use the documented city centre, without geocoding. No delivery fee or tax is added.
-- The dataset snapshot's is_open flag controls availability. The simulator derives status from elapsed time on reads. Every 30 seconds an order advances one stage. A restart cannot lose a scheduled timer. Cancellation is available through ACCEPTED. SSE polls every two seconds and stops on terminal states.
-- SQLite WAL and short immediate write transactions suit a single persistent host. Worker-local chat locks and rate limits assume one worker. Multiple replicas would require shared storage, queueing and rate limits. Public evaluation accounts need retention controls for long-term operation.
+- The dataset snapshot's is_open flag controls availability. The simulator derives status from elapsed time on reads. Every 30 seconds an order advances one stage. A restart cannot lose a scheduled timer. Cancellation is available through ACCEPTED. The local SSE handler polls every two seconds. The production Worker polls every four seconds. Both stop at a terminal state.
+- SQLite WAL and short immediate write transactions suit a single persistent host. The local Python server uses process-local locks and rate limits. Hosted requests use D1 revisions and shared rate limits instead. Public evaluation accounts need retention controls for long-term operation.
 - The demo uses bearer tokens in browser session storage and no cross-origin API access. Deploy over HTTPS. Protect the database volume, limit public guest traffic at the edge and use a dedicated limited-spend key if enabling model calls.
 - The deterministic language path is deliberately bounded. Free-form language, uncommon restrictions and complex group orders require more work. Guest sessions do not automatically transfer to signed-in accounts.
+
+
+## Delivery visualisation
+
+An authenticated stream supplies order status and placement time. The client interpolates rider movement within that stage and never declares delivery on its own. Reopening a trip or reloading the page restores progress from the server. The map uses public restaurant and city-centre coordinates for tile and route requests. An illustrated fallback keeps the tracker usable during a provider outage. The displayed route is a simulation and may differ from the distance estimate for a custom address.
