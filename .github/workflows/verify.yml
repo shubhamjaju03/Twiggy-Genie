@@ -29,6 +29,11 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Test policies, HTTP routes and checkout
         run: python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exercise D1 SQL, concurrent checkout and a Python restart
+        run: node edge_test.mjs
       - name: Exercise a real MCP SDK client over Streamable HTTP
         run: |
           python -m uvicorn main:app --host 127.0.0.1 --port 8000 &
