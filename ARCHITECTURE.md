@@ -4,7 +4,16 @@ A restaurant can describe food. Only an authenticated caller can request an acti
 
 ## Request path
 
-Cloudflare Pages serves the public web assets. Its Worker handles same-origin requests to the API and MCP paths and passes through the streaming response body. It forwards a fixed set of headers to the Render origin, including the bearer token. It rejects foreign browser origins and disables caching on dynamic responses. The Python service and its local SQLite database run on a single free instance in Singapore. Redeployments can erase this database.
+Cloudflare Pages serves the public web assets. Its Worker rejects foreign browser origins, authenticates bearer tokens against Cloudflare D1 and disables dynamic caching. The stateless Python engine in Singapore receives only the state needed for that operation. It never receives the production bearer token or D1 credentials. Local and hosted modes share the same policy code.
+
+### Production persistence
+
+1. The Worker owns accounts, sessions, orders and rate limits. D1 stores only session digests. Signup and login use the Python scrypt functions over HTTPS. A verifier is never returned to the browser.
+2. For each operation, the Worker loads one account with its random revision and, when needed, the latest and explicitly requested owner-scoped orders. The Python engine projects this data into an isolated in-memory SQLite connection and runs the same tools as local mode. Its public compute endpoint cannot read D1 or persist changes.
+3. The Worker commits the resulting account state only when the stored revision still matches and the session remains valid. Each associated order write checks the same winning revision within one atomic D1 batch. Concurrent requests cannot both consume the same preview. Conflicts return HTTP 409.
+4. The Worker streams tool records and reply fragments after committing. Live tracking reads D1 every four seconds until delivery or cancellation. Both runtimes use 30-second stages in production. The public site relies on the Python origin for business operations and may experience cold starts. Current quotas and the lack of an uptime SLA make this a simulated deployment.
+
+### Local execution
 
 ```mermaid
 flowchart TD
@@ -23,7 +32,7 @@ flowchart TD
   Status -->|Order SSE| Browser
 ```
 
-The server is one Python process. Genie uses the same JSON-RPC dispatcher, validation, output models and operation functions as a remote tool client. In-process calls avoid network loopback. The only optional external call proposes a search for an otherwise unresolved phrase. The planner retains control of mutations. The model receives the user's message alone and no credentials, records or restaurant descriptions.
+The local server is one Python process. Genie uses the same JSON-RPC dispatcher, validation, output models and operation functions as a remote tool client. In-process calls avoid network loopback. The optional model proposes a search for an otherwise unresolved phrase. The planner retains control of mutations. The model receives the user's message alone and no credentials, records or restaurant descriptions.
 
 ## Data model
 

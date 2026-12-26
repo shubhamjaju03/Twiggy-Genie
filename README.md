@@ -4,7 +4,7 @@ A Python-first food ordering demo for the India AI Open. Ask in English or simpl
 
 **[Launch Twiggy Genie](https://twiggy-genie-43z.pages.dev/)** · [MCP endpoint](https://twiggy-genie-43z.pages.dev/mcp) · [Verification runs](https://github.com/shubhamjaju03/Twiggy-Genie/actions)
 
-No login is required to try a fresh guest cart. Wait for “Genie is ready” on first load. The free Python origin can take a minute to wake. This demo does not take payments or place real orders. Use fictional addresses and test credentials only. The demo database is ephemeral.
+No login is required to try a fresh guest cart. Wait for “Genie is ready” on first load. The free Python origin can take a minute to wake. This demo does not take payments or place real orders. Use fictional addresses and test credentials only. Cloudflare D1 stores accounts, session digests, carts and simulated orders independently of the Python deployment.
 
 ## Run it
 
@@ -103,9 +103,9 @@ docker run --rm -p 8000:8000 -v twiggy-data:/var/lib/twiggy twiggy-genie
 
 ### Cloudflare Pages and Python
 
-The public site uses Cloudflare Pages. A Pages Worker proxies only /api/*, /health and /mcp to the Python Docker service hosted on Render in Singapore. For a new deployment, deploy the Dockerfile, set the origin in [_worker.js](_worker.js), run `python build_pages.py` and upload the resulting pages.zip to Pages. Rebuild and upload after frontend changes. Backend releases use the main branch. The optional Render blueprint uses a native Python runtime instead of Docker.
+The public site uses Cloudflare Pages with a D1 database bound as TWIGGY_DB in production. The Pages Worker authenticates requests and calls the stateless Python policy engine on Render in Singapore. For a new deployment, deploy the Dockerfile, set ENGINE in [_worker.js](_worker.js), bind an empty D1 database, run `python build_pages.py` and upload the resulting pages.zip to Pages. The Worker initializes its own tables. Rebuild and upload after frontend or Worker changes. Backend releases use the main branch. The optional Render blueprint uses a native Python runtime instead of Docker.
 
-For persistent storage, use one worker, HTTPS, a durable volume and set TWIGGY_DB to a database file on that volume. The free demonstration service can lose sessions, accounts and orders on restarts. The verification workflow checks the site on pushes or manual runs. It does not guarantee future uptime.
+Local Python-only mode uses TWIGGY_DB as a SQLite file path. Production uses a D1 binding with the same name, which holds durable state across origin restarts. Run `node edge_test.mjs` with Node 24 and the Python dependencies to test the Worker SQL against SQLite, including concurrent checkout, token isolation and a restart. The verification workflow checks the public site on pushes and manual runs, with fresh Chromium contexts at desktop and mobile widths. It does not guarantee future uptime.
 
 ## Feature status
 

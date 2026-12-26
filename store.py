@@ -8,6 +8,7 @@ import secrets
 import sqlite3
 import time
 from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -93,9 +94,26 @@ class RuleError(Exception):
     pass
 
 
+_scratch = ContextVar("request_db", default=None)
+
+
+@contextmanager
+def isolated():
+    """Run one stateless operation with no shared database or persistent file."""
+    connection = sqlite3.connect(":memory:")
+    marker = _scratch.set(connection)
+    try:
+        setup()
+        yield connection
+    finally:
+        _scratch.reset(marker)
+        connection.close()
+
+
 @contextmanager
 def transaction(write=True):
-    db = sqlite3.connect(os.getenv("TWIGGY_DB", "twiggy.sqlite3"), timeout=10)
+    scratch = _scratch.get()
+    db = scratch or sqlite3.connect(os.getenv("TWIGGY_DB", "twiggy.sqlite3"), timeout=10)
     db.row_factory = sqlite3.Row
     try:
         db.execute("PRAGMA foreign_keys=ON")
@@ -106,7 +124,8 @@ def transaction(write=True):
         db.rollback()
         raise
     finally:
-        db.close()
+        if scratch is None:
+            db.close()
 
 
 def setup():

@@ -15,6 +15,7 @@ from pydantic import Field, ValidationError
 
 import store
 from commerce import Track, execute, track_order
+from engine import compute
 from genie import run_turn
 from protocol import VERSIONS, rpc
 from store import Profile, RuleError, Strict, transaction
@@ -30,6 +31,7 @@ async def startup(app):
 
 
 app = FastAPI(title="Twiggy Commerce", lifespan=startup)
+app.post("/engine", include_in_schema=False)(compute)
 
 
 @app.middleware("http")
@@ -44,7 +46,8 @@ async def security(request: Request, call_next):
         if not same or origin == "null":
             return Response(status_code=403)
     length = request.headers.get("content-length", "0")
-    if not length.isdigit() or len(length) > 9 or int(length) > 64000:
+    maximum = 256000 if path == "/engine" else 64000
+    if not length.isdigit() or len(length) > 9 or int(length) > maximum:
         return Response(status_code=413)
     if path in {"/api/signup", "/api/login", "/api/eval/token", "/api/chat"}:
         queue = limits[request.client.host, path]
@@ -61,7 +64,7 @@ async def security(request: Request, call_next):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
         )
-    if path.startswith(("/api", "/mcp")):
+    if path.startswith(("/api", "/mcp", "/engine")):
         response.headers["Cache-Control"] = "no-store"
     return response
 
