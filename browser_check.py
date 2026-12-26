@@ -37,10 +37,23 @@ def check(browser, width, height):
         timeout=15000
     )
     expect(send).to_be_enabled(timeout=15000)
+    tracker = page.get_by_role("article", name="Delivery tracker", exact=False)
+    expect(tracker).to_be_visible()
+    expect(tracker.get_by_text("Simulated route")).to_be_visible()
+    expect(tracker.locator("li[aria-current=step]")).to_have_count(1)
+    expect(tracker.locator("svg .journey")).to_be_visible()
+    page.reload(wait_until="domcontentloaded")
+    expect(tracker).to_be_visible(timeout=20000)
+    page.get_by_role("button", name="Orders", exact=True).click()
+    page.get_by_role("button", name="View delivery").click()
+    expect(tracker).to_have_count(1)
+    expect(tracker).to_be_in_viewport()
     if width < 800:
         page.get_by_role("button", name="Cart", exact=True).click()
     page.get_by_role("button", name="Cancel order", exact=True).click(timeout=15000)
     expect(page.get_by_text("· Cancelled", exact=False).first).to_be_visible(timeout=20000)
+    expect(tracker.get_by_text("Order cancelled")).to_be_visible()
+    expect(tracker.locator(".route-map")).to_be_hidden()
     assert not errors, errors
     context.close()
     print(

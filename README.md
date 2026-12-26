@@ -116,3 +116,9 @@ Local Python-only mode uses TWIGGY_DB as a SQLite file path. Production uses a D
 ## AI usage log
 
 OpenAI Codex assisted with architecture, Python services, policy enforcement, the HTML/CSS/JavaScript interface, documentation, tests, evaluation and debugging. OpenAI image generation produced the four illustrative food photographs. Restaurant and dish records and test prompts came from the [provided India AI Open dataset](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip). No production secrets or personal customer data are required.
+
+### Delivery map
+
+After checkout, the tracking card in chat shows the restaurant, destination, rider and countdown. Select **Follow rider** after acceptance or **Orders → View delivery** to reopen a trip. Reloading restores active deliveries. A new status updates the same card. The browser reconnects to the authenticated event stream if it drops.
+
+The map is an original schematic. Rider movement and the countdown interpolate between simulator stages using the original order time and quoted ETA. Each hosted stage lasts 30 seconds. Only a server event or authenticated order response can advance the status. No courier GPS, device location, map keys or third-party address requests are involved. AI assistance also covered the tracker implementation and browser tests.

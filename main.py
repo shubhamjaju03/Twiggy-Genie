@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
 
 import store
-from commerce import Track, execute, track_order
+from commerce import STEP_SECONDS, Track, execute, track_order
 from engine import compute
 from genie import run_turn
 from protocol import VERSIONS, rpc
@@ -227,7 +227,9 @@ async def events(order_id: str, owner=Depends(uid)):
             await asyncio.sleep(2)
 
     return StreamingResponse(
-        stream(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"}
+        stream(),
+        media_type="text/event-stream",
+        headers={"X-Accel-Buffering": "no", "X-Twiggy-Step-Seconds": str(STEP_SECONDS)},
     )
 
 
