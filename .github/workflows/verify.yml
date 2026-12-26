@@ -1,0 +1,38 @@
+name: Verify Twiggy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install test dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Test policies, HTTP routes and checkout
+        run: python -m pytest -q
+      - name: Exercise a real MCP SDK client over Streamable HTTP
+        run: |
+          python -m uvicorn main:app --host 127.0.0.1 --port 8000 &
+          trap 'kill $!' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8000/health
+          echo yes | python mcp_smoke.py
+      - name: Run all supplied intents
+        run: |
+          python evaluate.py
+          python -c "import json; s=json.load(open('eval-results.json'))['summary']; assert s['constraint_violations']==0 and s['successes']>=35"
+      - name: Verify the public Cloudflare MCP endpoint with a new simulated user
+        run: |
+          curl --fail --retry 4 --retry-all-errors --max-time 120 https://twiggy-genie-43z.pages.dev/health
+          echo yes | python mcp_smoke.py https://twiggy-genie-43z.pages.dev
