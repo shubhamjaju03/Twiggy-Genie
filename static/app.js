@@ -96,7 +96,8 @@ function line(text,cls) {
   return node;
 }
 async function send(text, label) {
-  if (busy || !text.trim() || !profile) return;
+  if (busy || !text.trim()) return;
+  if (!profile) return warn('Connecting to the kitchen. Please try again in a moment.');
   busy = true;
   $('submit').disabled=true;
   $('aside').classList.remove('open');
@@ -258,4 +259,16 @@ async function init() {
   await refresh();
   for (const o of await api('orders')) if(!['CANCELLED','DELIVERED'].includes(o.status)) track(o).catch(warn);
 }
-init().catch(warn);
+const indicator=document.querySelector('.kicker');
+indicator.lastChild.textContent=' CONNECTING TO GENIE…';
+const slowStart=setTimeout(()=>{
+  indicator.lastChild.textContent=' WAKING THE KITCHEN · UP TO 60 SECONDS';
+},4000);
+init().then(()=>{
+  clearTimeout(slowStart);
+  indicator.lastChild.textContent=' GENIE IS READY';
+}).catch(e=>{
+  clearTimeout(slowStart);
+  indicator.lastChild.textContent=' CONNECTION FAILED · RELOAD TO RETRY';
+  warn(e);
+});
