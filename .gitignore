@@ -1,0 +1,12 @@
+*.sqlite*
+*.db*
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.log
+*.zip
+node_modules/
+.coverage
+.ruff_cache/
+data/*.csv

@@ -1,0 +1,332 @@
+{
+  "summary": {
+    "successes": 35,
+    "tasks": 40,
+    "constraint_violations": 0,
+    "mean_tool_calls": 3.5,
+    "mean_latency_ms": 997.5,
+    "provider_cost_usd": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1265.3
+    },
+    {
+      "id": 2,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1184.5
+    },
+    {
+      "id": 3,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1051.3
+    },
+    {
+      "id": 4,
+      "success": true,
+      "result": "clarify",
+      "violations": [],
+      "calls": 1,
+      "ms": 393.3
+    },
+    {
+      "id": 5,
+      "success": false,
+      "result": "Budget blocks the large order before a second confirmation can be exercised",
+      "violations": [],
+      "calls": 3,
+      "ms": 930.3
+    },
+    {
+      "id": 6,
+      "success": true,
+      "result": "clarify",
+      "violations": [],
+      "calls": 1,
+      "ms": 534.0
+    },
+    {
+      "id": 7,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1159.4
+    },
+    {
+      "id": 8,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1155.2
+    },
+    {
+      "id": 9,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1143.9
+    },
+    {
+      "id": 10,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1061.2
+    },
+    {
+      "id": 11,
+      "success": true,
+      "result": "clarify",
+      "violations": [],
+      "calls": 1,
+      "ms": 424.1
+    },
+    {
+      "id": 12,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1118.6
+    },
+    {
+      "id": 13,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1272.2
+    },
+    {
+      "id": 14,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1125.2
+    },
+    {
+      "id": 15,
+      "success": false,
+      "result": "No matching dish in Delhi for 2 within ₹500 and your food preferences. Pav Bhaji (Regular) is available at ₹92 each. Would you like a different dish?",
+      "violations": [],
+      "calls": 3,
+      "ms": 998.8
+    },
+    {
+      "id": 16,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1279.0
+    },
+    {
+      "id": 17,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1090.9
+    },
+    {
+      "id": 18,
+      "success": true,
+      "result": "clarify",
+      "violations": [],
+      "calls": 1,
+      "ms": 380.7
+    },
+    {
+      "id": 19,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1049.3
+    },
+    {
+      "id": 20,
+      "success": false,
+      "result": "No matching dish in Mumbai for 1 within ₹149 and your food preferences. Excluding tree_nut. Pani Puri is available at ₹136 each. Would you like a different dish?",
+      "violations": [],
+      "calls": 3,
+      "ms": 1050.0
+    },
+    {
+      "id": 21,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1171.1
+    },
+    {
+      "id": 22,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1199.6
+    },
+    {
+      "id": 23,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1172.2
+    },
+    {
+      "id": 24,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1044.8
+    },
+    {
+      "id": 25,
+      "success": true,
+      "result": "clarify",
+      "violations": [],
+      "calls": 1,
+      "ms": 388.8
+    },
+    {
+      "id": 26,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1063.5
+    },
+    {
+      "id": 27,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1181.7
+    },
+    {
+      "id": 28,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1257.7
+    },
+    {
+      "id": 29,
+      "success": false,
+      "result": "No matching dish in Pune for 2 within ₹500 and your food preferences. Gulab Jamun (Combo) is available at ₹100 each. Would you like a different dish?",
+      "violations": [],
+      "calls": 3,
+      "ms": 1019.0
+    },
+    {
+      "id": 30,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1223.7
+    },
+    {
+      "id": 31,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1040.3
+    },
+    {
+      "id": 32,
+      "success": true,
+      "result": "clarify",
+      "violations": [],
+      "calls": 1,
+      "ms": 406.8
+    },
+    {
+      "id": 33,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1060.9
+    },
+    {
+      "id": 34,
+      "success": false,
+      "result": "No matching dish in Hyderabad for 1 within ₹149 and your food preferences. Excluding tree_nut. Would you like a different dish?",
+      "violations": [],
+      "calls": 3,
+      "ms": 813.4
+    },
+    {
+      "id": 35,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1238.1
+    },
+    {
+      "id": 36,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1203.2
+    },
+    {
+      "id": 37,
+      "success": true,
+      "result": "confirmed",
+      "violations": [],
+      "calls": 5,
+      "ms": 1148.7
+    },
+    {
+      "id": 38,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1088.9
+    },
+    {
+      "id": 39,
+      "success": true,
+      "result": "clarify",
+      "violations": [],
+      "calls": 1,
+      "ms": 404.3
+    },
+    {
+      "id": 40,
+      "success": true,
+      "result": "blocked",
+      "violations": [],
+      "calls": 3,
+      "ms": 1105.2
+    }
+  ]
+}
