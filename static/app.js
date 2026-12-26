@@ -139,7 +139,9 @@ async function send(text, label) {
           reply.append(actions);
         }
         for (const d of x.choices||[]) {
-          const choice=btn(d.name+' · ₹'+d.price+'  +',()=>send('add '+d.id,'Add '+d.name),'choice');
+          const count=d.quantity||1;
+          const description=(count>1?count+' × ':'')+d.name;
+          const choice=btn(description+' · ₹'+(count*d.price)+'  +',()=>send('add '+d.id,'Add '+description),'choice');
           choice.append(el('small',d.restaurant+' · ★ '+d.rating+' · '+d.eta_minutes+' min · Spice '+d.spice_level+'/5'),
             el('small',d.veg_type+' · Listed allergens: '+(d.allergens.join(', ')||'none')));
           $('messages').append(choice);
