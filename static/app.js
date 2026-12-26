@@ -124,6 +124,7 @@ async function send(text, label) {
         if (['preview','again'].includes(x.kind)) {
           const actions=el('div','','actions');
           actions.append(btn(x.kind==='again'?'Yes, confirm amount':'Yes, place order',()=>send('yes'),'red'),btn('No, keep cart',()=>send('no')));
+          for(const action of actions.children) action.disabled=true;
           reply.append(actions);
         }
         for (const d of x.choices||[]) {
@@ -138,23 +139,221 @@ async function send(text, label) {
     });
     await refresh();
   } catch(e) { warn(e); log.remove(); reply.textContent='Couldn’t finish this request. Check your cart and orders before retrying.'; }
-  finally { busy=false; $('submit').disabled=false; scrollDown(); }
+  finally {
+    busy=false;
+    $('submit').disabled=false;
+    reply.querySelectorAll('.actions button').forEach(button=>button.disabled=false);
+    scrollDown();
+  }
 }
-async function track(order) {
-  const id=order.order_id;
-  if(streams.has(id)) return;
-  const control=new AbortController();
-  streams.set(id,control);
-  try {
-    await events(await request('orders/'+id+'/events',undefined,'GET',control.signal),(_,x)=>{
-      const text=id+' · '+x.status.replaceAll('_',' ');
-      $('tracking').replaceChildren(el('b',text),el('small',x.restaurant+' · ₹'+x.total));
-      if (['PLACED','ACCEPTED'].includes(x.status)) {
-        $('tracking').append(btn('Cancel order',()=>send('cancel order '+id),'outline'));
-      }
-      if (x.status!=='PLACED') line(text,'status');
+const stages=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'];
+const finished = x => x.status==='CANCELLED' || x.status==='DELIVERED';
+const phaseCopy=[
+  ['Order placed','Waiting for the restaurant to confirm.'],
+  ['Order accepted','Your rider is heading to the restaurant.'],
+  ['Preparing your food','Your rider is waiting at the restaurant.'],
+  ['On the way','Your rider has picked up your food.'],
+  ['Delivered','Your order has arrived. Enjoy your meal!']
+];
+
+// Original schematic. No device location, address lookup or third-party map requests.
+function routeMap() {
+  const map=el('div','','route-map');
+  map.innerHTML=`
+    <svg viewBox="0 0 560 260" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="blocks" width="86" height="65" patternUnits="userSpaceOnUse" x="28" y="16">
+          <rect width="86" height="65" fill="#fffdf7"/>
+          <rect x="3" y="3" width="80" height="59" rx="5" fill="#ece7dd"/>
+          <path fill="#e3ddd1" d="M10 10h31v14H10zM10 30h17v25H10zM34 31h17v24H34zM58 12h17v43H58z"/>
+        </pattern>
+        <g id="tree"><circle cy="1" r="6" fill="#8cc38e"/><circle cx="-1" cy="-1" r="5" fill="#add6a2"/></g>
+      </defs>
+      <rect width="560" height="260" fill="url(#blocks)"/>
+      <g fill="#cfe5be">
+        <rect x="120" y="19" width="76" height="59" rx="6"/>
+        <path d="M376 153h56v56h-56zM440 153h70v56h-70zM0 213h110v47H0z"/>
+      </g>
+      <g>
+        <use href="#tree" x="138" y="36"/><use href="#tree" x="177" y="55"/><use href="#tree" x="163" y="61"/>
+        <use href="#tree" x="390" y="168"/><use href="#tree" x="412" y="189"/><use href="#tree" x="487" y="190"/>
+        <use href="#tree" x="468" y="175"/><use href="#tree" x="20" y="232"/><use href="#tree" x="36" y="241"/>
+      </g>
+      <path d="M255 -20C220 76 348 127 304 280" stroke="#cbe6d9" stroke-width="48"/>
+      <path d="M255 -20C220 76 348 127 304 280" stroke="#aad9e9" stroke-width="33"/>
+      <path stroke="#fff" stroke-width="12" d="M-5 185H570M-5 85H570M200 0V270M124 85V270M463 0V147M-5 140H286L435 -9M38 0V85H75V185M318 177L417 270M0 16H560"/>
+      <path stroke="#f7ddaa" stroke-width="6" d="M-5 85H570M167 270L441 -4M200 0V270"/>
+      <g stroke-width="7">
+        <path class="pickup" d="M38 68V77Q38 85 46 85H65Q75 85 75 95V175Q75 185 85 185H124" stroke="#927e65" stroke-width="4" stroke-dasharray="4 8"/>
+        <path class="journey" d="M124 185H188Q200 185 200 173V152Q200 140 212 140H280Q286 140 292 134L335 91Q341 85 347 85H463" stroke="#e83e23"/>
+        <path class="covered" stroke="#277551"/>
+      </g>
+      <g fill="#30241e" font-size="16" font-weight="700" text-anchor="middle">
+        <rect x="55" y="216" width="138" height="32" rx="16" fill="#fff"/>
+        <text x="124" y="238">Restaurant</text>
+        <rect x="417" y="20" width="92" height="32" rx="16" fill="#fff"/>
+        <text x="463" y="42">Home</text>
+      </g>
+      <g stroke="white" stroke-width="3">
+        <circle cx="124" cy="185" r="20" fill="#35271e"/>
+        <path d="M116 176v6q0 4 4 4t4-4v-6m-4 0v18m11 0v-18q-5 6-3 10h3" stroke-width="2"/>
+        <circle cx="463" cy="85" r="20" fill="#277551"/>
+        <path d="M452 84l11-9 11 9m-18-2v11h14V82m-7 11v-6" stroke-width="2.5"/>
+      </g>
+      <g class="rider">
+        <circle r="32" fill="#e83e23" opacity=".14"/>
+        <circle r="24" fill="#fff" stroke="#e83e23" stroke-width="3"/>
+        <g stroke="#342921" stroke-width="2">
+          <circle cx="-10" cy="9" r="4" fill="#fff"/><circle cx="11" cy="9" r="4" fill="#fff"/>
+          <path d="M-16 6Q-15 0-10 0H-3L0 7H5L8-2L14 6Z" fill="#ff5733"/>
+          <rect x="-16" y="-8" width="8" height="8" rx="1" fill="#ffac33"/>
+          <path d="M11 9L7-6H4M-4 0L-1-7L4-3H8M-4 0L2 1V6" stroke-width="3"/>
+          <circle cx="0" cy="-12" r="4" fill="#ff6244"/>
+          <path d="M0-13H6"/>
+        </g>
+      </g>
+    </svg>`;
+  // SVG fragment IDs are document-wide, including when two deliveries are active.
+  const prefix='route-'+crypto.randomUUID()+'-';
+  for (const node of map.querySelectorAll('[id]')) node.id=prefix+node.id;
+  for (const node of map.querySelectorAll('use')) node.setAttribute('href','#'+prefix+'tree');
+  map.querySelector('rect[fill^="url"]').setAttribute('fill','url(#'+prefix+'blocks)');
+  return map;
+}
+
+function deliveryCard(order) {
+  const card=el('article','','delivery'), top=el('div','','row');
+  card.setAttribute('aria-label','Delivery tracker '+order.order_id);
+  const title=el('div'), headline=el('h2'), detail=el('small'), eta=el('b','','eta');
+  title.append(headline,detail);
+  title.setAttribute('role','status');
+  top.append(title,eta);
+  const map=routeMap(), svg=map.querySelector('svg');
+  const rider=map.querySelector('.rider'), pickup=map.querySelector('.pickup');
+  const journey=map.querySelector('.journey'), covered=map.querySelector('.covered');
+  covered.setAttribute('d',journey.getAttribute('d'));
+  const zoom=btn('Follow rider',()=>{
+    follow=!follow;
+    zoom.textContent=follow?'Full route':'Follow rider';
+    zoom.setAttribute('aria-pressed',String(follow));
+    draw();
+  },'follow');
+  map.append(zoom,el('span','Simulated route','simulated'));
+  const steps=el('ol','','milestones');
+  for(const name of ['Placed','Accepted','Preparing','On the way','Delivered']) steps.append(el('li',name));
+  const info=el('div','','destination'), bottom=el('div','','row');
+  info.append(el('b',order.restaurant+' → '+order.address),el('small',order.order_id+' · ₹'+order.total));
+  const cancel=btn('Cancel delivery',()=>send('cancel order '+order.order_id),'outline');
+  bottom.append(info,cancel);
+  const offline=el('small','','reconnect');
+  card.append(top,map,steps,bottom,offline);
+  const shortcut=btn('',()=>showRoute(state),'route-link');
+  const summary=el('div','','route-summary');
+  const cancelSide=btn('Cancel order',()=>send('cancel order '+order.order_id),'outline');
+  summary.append(shortcut,cancelSide);
+  const state={card,summary,order,update,sync,offline};
+  let stage, follow=false, interval, clockOffset=0, stepSeconds=30;
+  function sync(response) {
+    const epoch=Date.parse(response.headers.get('date'));
+    if (Number.isFinite(epoch)) clockOffset=epoch-Date.now();
+    stepSeconds=Number(response.headers.get('x-twiggy-step-seconds'))||30;
+    offline.textContent='';
+    draw();
+  }
+  function update(x) {
+    state.order=x;
+    stage=stages.indexOf(x.status);
+    const [text,sub]=phaseCopy[stage]||['Order cancelled','This delivery has been stopped.'];
+    headline.textContent=text;
+    detail.textContent=sub;
+    shortcut.textContent=text+' · '+x.restaurant+' →';
+    cancel.hidden=cancelSide.hidden=stage<0||stage>=2;
+    map.hidden=steps.hidden=stage<0;
+    eta.hidden=stage<0;
+
+    if (stage===4) follow=false;
+    [...steps.children].forEach((item,i)=>{
+      item.classList.toggle('reached',i<=stage);
+      if(i===stage) item.setAttribute('aria-current','step');
+      else item.removeAttribute('aria-current');
     });
-  } finally { streams.delete(id); }
+    clearInterval(interval);
+    if (!finished(x)) {
+      interval=setInterval(draw,matchMedia('(prefers-reduced-motion: reduce)').matches?2000:80);
+    } else {
+      offline.textContent='';
+      summary.remove();
+    }
+    draw();
+  }
+  function draw() {
+    if(stage<0) return;
+    // Only interpolate within the server-confirmed stage. Never infer delivery locally.
+    const elapsed=((Date.now()+clockOffset)/1000-order.placed_at)/stepSeconds;
+    const fraction=Math.max(0,Math.min(.995,elapsed-stage));
+    const minutes=Math.max(1,Math.ceil(order.eta_minutes*(1-(stage+fraction)/4)));
+    const label=stage===4?'Arrived':'~'+minutes+' min';
+    if(eta.textContent!==label) eta.textContent=label;
+    const approach=stage<2;
+    const path=approach?pickup:journey;
+    const travelling=stage===3||stage===1;
+    const progress=stage===4?1:travelling?fraction:0;
+    const point=path.getPointAtLength(path.getTotalLength()*progress);
+    pickup.setAttribute('visibility',approach?'visible':'hidden');
+    rider.setAttribute('visibility',stage===0||stage===4?'hidden':'visible');
+    rider.setAttribute('transform','translate('+point.x+' '+point.y+')');
+    covered.setAttribute('stroke-dasharray',journey.getTotalLength()*progress+' 1000');
+    covered.setAttribute('visibility',stage>=3?'visible':'hidden');
+    zoom.hidden=stage===0||stage===4;
+    const x=Math.min(280,Math.max(0,point.x-140)), y=Math.min(130,Math.max(0,point.y-65));
+    svg.setAttribute('viewBox',follow?[x,y,280,130].join(' '):'0 0 560 260');
+  }
+  return state;
+}
+function showRoute(state) {
+  $('aside').classList.remove('open');
+  $('intro').hidden=true;
+  state.card.scrollIntoView({block:'center'});
+}
+async function track(order,focus=true) {
+  const id=order.order_id;
+  let state=streams.get(id);
+  if(!state) {
+    state=deliveryCard(order);
+    streams.set(id,state);
+    $('messages').append(state.card);
+    if(!finished(order)) $('tracking').prepend(state.summary);
+  }
+  // A history dialog can hold an older snapshot than the open stream.
+  if(order.status==='CANCELLED'||(!finished(state.order)&&
+      stages.indexOf(order.status)>=stages.indexOf(state.order.status))||state.order===order) {
+    state.update(order);
+  }
+  if(focus) showRoute(state);
+  if(finished(state.order)) {
+    state.control?.abort();
+    return;
+  }
+  if(state.control) return;
+  const control=state.control=new AbortController();
+  let delay=1000;
+  while(!finished(state.order)) {
+    try {
+      const response=await request('orders/'+id+'/events',undefined,'GET',control.signal);
+      state.sync(response);
+      await events(response,(_,x)=>{
+        if(x.order_id===id && !finished(state.order)) state.update(x);
+        delay=1000;
+      });
+    } catch(e) {
+      if(control.signal.aborted) return;
+    }
+    if(!finished(state.order)) {
+      state.offline.textContent='Reconnecting to delivery updates…';
+      await new Promise(resolve=>setTimeout(resolve,delay));
+      delay=Math.min(delay*2,15000);
+    }
+  }
 }
 function dialog(title) {
   $('error').textContent='';
@@ -218,6 +417,10 @@ $('history').onclick=async()=>{
       const card=el('div','','bubble');
       card.append(el('b',x.restaurant+' · ₹'+x.total),el('small',x.items.map(d=>d.quantity+' × '+d.name).join(', ')),el('small',x.order_id+' · '+x.status));
       if (['PLACED','ACCEPTED'].includes(x.status)) card.append(btn('Cancel order',()=>{$('modal').close();send('cancel order '+x.order_id);},'outline'));
+      card.append(btn('View delivery',()=>{
+        $('modal').close();
+        return track(x);
+      },'outline'));
       box.append(card);
     });
   } catch(e) {warn(e);}
@@ -242,6 +445,7 @@ $('speak').onclick=()=>{
   $('speak').textContent='Read aloud · '+(audio?'On':'Off');
 };
 async function init() {
+  $('aside').prepend($('tracking'));
   if (!token) setToken((await api('eval/token',{city:'Bengaluru',diet:'veg',allergens:[],budget:500})).token,false);
   profile=await api('profile');
   $('city').textContent=profile.city;
@@ -257,7 +461,9 @@ async function init() {
   if(!['Delhi','Pune','Bengaluru'].includes(profile.city)) change(3,'Mild picks','Show mild food');
   $('profile').textContent=[{veg:'Vegetarian',nonveg:'Non-vegetarian',jain:'Jain',eggetarian:'Eggetarian'}[profile.diet], '₹'+profile.budget+' budget', ...profile.allergens.map(a=>'No '+a)].join(' · ');
   await refresh();
-  for (const o of await api('orders')) if(!['CANCELLED','DELIVERED'].includes(o.status)) track(o).catch(warn);
+  const active=(await api('orders')).filter(x=>!finished(x));
+  for(const o of active.reverse()) track(o,false).catch(warn);
+  if(active.length) showRoute(streams.get(active.at(-1).order_id));
 }
 const indicator=document.querySelector('.kicker');
 indicator.lastChild.textContent=' CONNECTING TO GENIE…';

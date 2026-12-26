@@ -115,3 +115,46 @@ main{display:block;height:calc(100dvh - 65px)}.chat{height:100%}aside{display:no
   .empty{padding:22px 0}
   .empty svg{height:95px}
 }
+
+/* Delivery tracker */
+.delivery{width:100%;margin:14px 0 4px;background:#fffefa;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 5px 18px #63320708}
+.delivery .row{padding:16px 20px}
+.delivery h2{font-size:clamp(21px,2vw,27px)}
+.delivery .eta{padding:8px 14px;background:#e8f5df;color:#216341;border-radius:14px;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.route-map{position:relative;isolation:isolate;background:#ece7dd}
+.route-map svg{display:block;width:100%;height:auto;stroke:none}
+.follow,.simulated{position:absolute;right:10px;border:1px solid #e3daca;background:#fffefa;border-radius:22px;box-shadow:0 2px 5px #20150619;font-size:12px;padding:7px 12px}
+.follow{bottom:9px}
+.simulated{left:9px;top:9px;right:auto;padding:4px 9px;font-weight:600;font-size:11px;color:#5c5046}
+.milestones{padding:16px 6px 12px;margin:0;display:flex;border-bottom:1px solid var(--line)}
+.milestones li{display:block;position:relative;text-align:center;width:20%;font-size:12px;color:#76685d;line-height:1.2}
+.milestones li:before{display:block;content:"";width:10px;height:10px;border-radius:50%;background:#e3dcd0;margin:2px auto 8px}
+.milestones li+li:after{content:"";position:absolute;top:6px;right:50%;width:100%;height:2px;background:#e3dcd0}
+.milestones li.reached:before,.milestones li.reached:after{background:var(--green)}
+.milestones li:before{position:relative;z-index:1}
+.milestones li.reached{color:var(--green);font-weight:600}
+.milestones li[aria-current]:before{box-shadow:0 0 0 4px #cdeacb}
+.destination{font-size:14px;overflow-wrap:anywhere}
+.delivery .outline{white-space:nowrap}
+.reconnect:not(:empty){margin:0 18px 14px;color:#a2391b}
+#tracking:not(:empty){margin:0 0 14px;background:#f2f8e8;padding:14px 18px}
+.route-summary+.route-summary{border-top:1px solid #dfe6d5;margin-top:10px;padding-top:10px}
+.route-link{color:#216341;text-align:left;display:block}
+.route-summary .outline{margin-top:8px;padding:5px 11px}
+@media(max-width:540px){
+  .delivery .row{padding:13px;gap:5px}
+  .delivery .eta{font-size:14px;padding:6px 9px}
+  .delivery .outline{font-size:12px;padding:7px 9px}
+  .delivery small{font-size:12px}
+  .destination{font-size:13px}
+  .milestones li{font-size:10px}
+  .follow,.simulated{font-size:10px;padding:4px 8px}
+  .route-map svg{height:46vw}
+}
+@media(min-width:801px){
+  .route-map svg{max-height:43dvh}
+  .route-map{background:#f3efe7}
+  .delivery .row{padding:12px 18px}
+  .milestones{padding:12px 6px}
+}
+@media(max-width:540px){.simulated{top:4px;left:5px;padding:2px 7px}}
