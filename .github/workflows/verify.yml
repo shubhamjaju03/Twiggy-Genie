@@ -14,7 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Check every revision for credential patterns and private runtime files
+        run: |
+          for rev in $(git rev-list HEAD); do
+            if git ls-tree -r --name-only "$rev" | grep -E '(^|/)\.env$|\.(db|sqlite3?|pem|key)$'; then exit 1; fi
+            if git grep -IlE 'BEGIN (RSA |OPENSSH )?PRIVATE KEY|gh[pousr]_[A-Za-z0-9_]{25,}|sk-[A-Za-z0-9_-]{28,}|AKIA[A-Z0-9]{16}|^LLM_KEY=.+' "$rev" --; then exit 1; fi
+          done
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -36,3 +43,8 @@ jobs:
         run: |
           curl --fail --retry 4 --retry-all-errors --max-time 120 https://twiggy-genie-43z.pages.dev/health
           echo yes | python mcp_smoke.py https://twiggy-genie-43z.pages.dev
+      - name: Test fresh Chromium sessions on the public website
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python browser_check.py
