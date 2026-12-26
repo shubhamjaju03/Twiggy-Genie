@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Twiggy Genie · Food delivery</title><link rel="stylesheet" href="/static/style.css"><link rel="icon" href="/static/mark.svg"><script src="/static/app.js" defer></script></head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg">
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M4 7h16l1 14H3L4 7Zm4 3V6a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8"/></symbol>
+<symbol id="person" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2Z"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+</svg>
+<header><div class="wrap bar">
+<button class="brand" id="home"><img src="/static/mark.svg" alt="">twiggy<span>genie</span></button>
+<button id="location"><svg><use href="#pin"/></svg><b id="city">Bengaluru</b>⌄</button>
+<nav><button id="history"><svg><use href="#clock"/></svg>Orders</button><button id="account"><svg><use href="#person"/></svg><span>Sign in</span></button>
+<button id="mobileBag" aria-label="Cart"><svg><use href="#bag"/></svg><b id="num">0</b></button></nav>
+</div></header>
+<main class="wrap">
+<section class="chat"><div id="scroll">
+<div id="intro">
+<div class="kicker"><i></i> GENIE IS READY</div>
+<h1>What are you<br><em>craving today?</em></h1>
+<p>Tell me your budget, taste or dietary needs. I’ll find a match.</p>
+<div id="picks">
+<button data-ask="Find masala dosa"><div class="photo dosa"></div><b>Masala dosa</b><span>↗</span></button>
+<button data-ask="Show biryani"><div class="photo rice"></div><b>Biryani</b><span>↗</span></button>
+<button data-ask="Show paneer"><div class="photo paneer"></div><b>Paneer</b><span>↗</span></button>
+<button data-ask="Find a dessert"><div class="photo sweet"></div><b>Desserts</b><span>↗</span></button>
+</div>
+<div class="chips"><button data-ask="Order something spicy under ₹300 in 30 minutes, no peanuts, I am vegetarian">🌶️ Spicy under ₹300</button><button data-ask="Find Jain food">🌿 Jain picks</button><button data-ask="Suggest something in 25 minutes">⚡ Within 25 min</button></div>
+</div>
+<div id="messages" aria-live="polite"></div>
+</div>
+<div class="bottom"><form id="composer"><input id="prompt" aria-label="Ask Genie" required maxlength="600" placeholder="Ask Genie for a dish, a swap, or your usual…" autocomplete="off"><button id="voice" type="button" aria-label="Voice input"><svg><use href="#mic"/></svg></button><button class="red" id="submit" aria-label="Send"><svg><use href="#send"/></svg></button></form>
+<div class="caption"><span>Simulated orders · No payment</span><button id="speak">Read aloud · Off</button></div></div>
+</section>
+<aside id="aside"><div class="basket">
+<div class="title"><svg><use href="#bag"/></svg><h2>Your cart</h2><span id="count">0 items</span><button id="closeBag">×</button></div>
+<div id="cart"></div>
+<div id="bill"></div><button id="checkout" class="red wide" disabled>Review order <b>→</b></button>
+</div>
+<button id="prefs"><strong>Food preferences</strong><span>Edit ↗</span><small id="profile"></small></button>
+<div id="tracking"></div>
+</aside></main>
+<dialog id="modal"><button id="close" aria-label="Close">×</button><div id="content"></div><p id="error" role="alert"></p></dialog>
+<div id="toast" role="alert"></div>
+</body></html>
