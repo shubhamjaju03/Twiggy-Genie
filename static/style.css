@@ -158,3 +158,77 @@ main{display:block;height:calc(100dvh - 65px)}.chat{height:100%}aside{display:no
   .milestones{padding:12px 6px}
 }
 @media(max-width:540px){.simulated{top:4px;left:5px;padding:2px 7px}}
+
+/* Focused delivery screen inside the conversation. The same card docks in chat. */
+#trip{flex:1;min-height:0;overflow:auto;padding:16px 2px 0;scrollbar-width:thin}
+#trip .delivery{height:100%;min-height:380px;margin:0;display:flex;flex-direction:column;position:relative}
+#trip .route-map{flex:1;min-height:178px}
+#trip .route-map .schematic{position:absolute;inset:0;max-height:none;height:100%;width:100%}
+#trip .trip-sheet{position:relative;background:#fffefa;border-radius:23px 23px 0 0;margin-top:-15px;box-shadow:0 -6px 18px #32271714}
+#trip .trip-sheet:before{content:"";display:block;margin:9px auto 0;width:35px;height:4px;border-radius:9px;background:#e5d9cd}
+#trip .open-map,.track-slot .back-chat,.track-slot .follow{display:none}
+#tripLink{display:block;width:100%;padding:10px 16px;font-size:14px;color:#175939;background:#e4f3dd;border-radius:15px;margin-bottom:9px}
+.delivery{position:relative}
+.delivery .trip-status{justify-content:flex-start;gap:12px;padding-bottom:8px}
+.trip-status .eta{margin-left:auto;background:#186b46;color:white;border-radius:11px;padding:9px 12px}
+.trip-status h2{font-family:"Segoe UI",Arial,sans-serif;font-size:22px;letter-spacing:-.7px;line-height:1.15}
+.order-tick{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:50%;background:#1c774e;color:#fff}
+.order-tick svg{width:27px;height:27px;stroke-width:3}
+.delivery[data-phase="CANCELLED"] .order-tick{display:none}
+.order-burst{display:none}
+.celebrate .order-burst{position:absolute;display:flex;align-items:center;gap:10px;left:50%;top:28%;z-index:4;transform:translate(-50%,-50%);padding:14px 21px;white-space:nowrap;border-radius:40px;color:#fff;background:#166a45;box-shadow:0 8px 40px #174b353f;font-size:18px;font-weight:700;pointer-events:none;animation:order-pop 2.15s both}
+.celebrate .order-burst:before{content:"✓";display:grid;place-items:center;border-radius:50%;width:26px;height:26px;background:white;color:#166a45}
+.celebrate .order-burst:after{content:"";position:absolute;width:7px;height:7px;left:50%;border-radius:50%;box-shadow:-120px 4px #e74531,120px 4px #eb8e25,67px -56px #166a45,-69px -49px #eeac29,-52px 50px #e74531,89px 44px #166a45,12px -52px #e74531,8px 54px #eb8e25;animation:spark 1.35s both}
+@keyframes spark{0%{transform:scale(.3);opacity:0}35%{opacity:1}100%{transform:scale(1.3) rotate(15deg);opacity:0}}
+@keyframes order-pop{0%{opacity:0;transform:translate(-50%,-25%) scale(.7)}16%,75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;visibility:hidden;transform:translate(-50%,-80%) scale(.93)}}
+.celebrate .order-tick path{stroke-dasharray:34;animation:check-stroke .7s ease-out}
+@keyframes check-stroke{from{stroke-dashoffset:34}to{stroke-dashoffset:0}}
+.rider>circle:first-child,.delivery:not([data-phase=DELIVERED]) .milestones li[aria-current]:before{transform-box:fill-box;transform-origin:center;animation:ripple 1.7s infinite}
+@keyframes ripple{0%,100%{transform:scale(.9)}50%{transform:scale(1.2)}}
+.back-chat,.open-map,.follow,.simulated{position:absolute;z-index:2;display:block;width:auto;line-height:1.3;padding:10px 14px;box-shadow:0 2px 9px #2e211725;border:1px solid #ede6dc;border-radius:24px;background:#fffefa;color:#30271f;font-weight:650;font-size:13px}
+.back-chat,.open-map{left:12px;top:12px}
+.simulated{right:12px;left:auto;top:12px;padding:8px 11px;font-size:11px}
+.follow{bottom:37px;right:12px}
+.streets,.map-tiles,.streets>svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;transform-origin:top left}
+.streets{z-index:1;background:#efece4}
+.streets>svg{height:100%;max-height:none}
+.map-tiles{filter:saturate(.66) brightness(1.03)}
+.map-tiles img{position:absolute}
+.map-credit{position:absolute;bottom:16px;right:0;background:#ffffffed;padding:2px 5px;font-size:10px;color:#493f34}
+.track-slot .map-credit{bottom:0}
+.map-credit a{color:inherit}
+.streets .road,.streets .travelled,.streets .casing{stroke-linejoin:round}
+.route-map .rider,.streets .kitchen-pin,.streets .home-pin{filter:drop-shadow(0 2px 3px #32271442)}
+.track-slot .delivery .trip-status{padding-top:15px}
+.track-slot .route-map{min-height:200px}
+@media(max-width:800px){
+  #trip{padding:0;margin:0 -4vw}
+  #trip .delivery{border-radius:0;border:0;border-bottom:1px solid var(--line)}
+  #trip .trip-status{padding:12px 15px 7px;gap:9px}
+  .trip-status h2{font-size:19px}
+  .trip-status .eta{font-size:14px;padding:8px 10px}
+  .order-tick{width:31px;height:31px}
+  .order-tick svg{width:22px;height:22px}
+  .back-chat,.open-map,.follow{font-size:12px}
+  .delivery .milestones{padding:12px 6px}
+  #trip .destination{max-width:100%}
+  .destination b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
+@media(max-height:690px){
+  #trip{padding-top:0}
+  #trip .delivery .row{padding:8px 13px}
+  #trip .trip-sheet:before{display:none}
+  #trip .milestones{padding:6px}
+  #trip .trip-status h2{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  .celebrate .order-burst{display:none}
+  .delivery *,.delivery :before,.delivery :after{animation:none!important}
+}
+
+.route-map{overflow:hidden}
+.route-map .schematic{overflow:visible}
+#trip .route-map{min-height:205px}
+#trip .delivery{min-height:425px}
+#trip .delivery .row{flex-shrink:0}
+#trip .trip-sheet{flex:none}

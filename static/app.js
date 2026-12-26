@@ -95,9 +95,16 @@ function line(text,cls) {
   scrollDown();
   return node;
 }
+const activity={
+  search_restaurants:'Search nearby restaurants', get_menu:'Check the menu',
+  add_to_cart:'Update your cart', view_cart:'Check your cart',
+  preview_order:'Review price and delivery time', place_order:'Check approval and submit order',
+  track_order:'Check delivery progress', cancel_order:'Cancel the order'
+};
 async function send(text, label) {
   if (busy || !text.trim()) return;
   if (!profile) return warn('Connecting to the kitchen. Please try again in a moment.');
+  minimiseRoute();
   busy = true;
   $('submit').disabled=true;
   $('aside').classList.remove('open');
@@ -105,16 +112,20 @@ async function send(text, label) {
   $('prompt').value='';
   clearActions();
   line(label || text,'me');
+  if(/^(?:(?:please |can you )?(?:show (?:me )?(?:the |my )?)?(?:gps|live map|delivery map|rider location|tracking|track my order)|where(?: is|.s) (?:my |the )?(?:rider|order|food|delivery))\s*[?.!]*$/i.test(text.trim())) {
+    text='track my order';
+  }
   const log=el('details'), summary=el('summary','Genie is checking…');
   log.append(summary);
   $('messages').append(log);
   const reply=line('','bubble');
-  let calls=0;
+  let calls=0, openedRoute=false;
   try {
     await events(await request('chat',{text}), (type,x)=>{
       if (type==='tool') {
-        summary.textContent=++calls+' tool call'+(calls>1?'s':'')+' · View details';
-        log.append(el('div',(x.ok?'✓ ':'× ')+x.name+' · '+x.ms+' ms '+JSON.stringify(x.args)));
+        calls++;
+        summary.textContent='Genie activity · '+calls+(calls===1?' step':' steps');
+        log.append(el('div',(x.ok?'✓ ':'! ')+(activity[x.name]||'Order check')+(x.ok?'':' · Could not complete')));
       }
       if (type==='delta') reply.textContent+=x;
       if (type==='done') {
@@ -133,9 +144,12 @@ async function send(text, label) {
             el('small',d.veg_type+' · Listed allergens: '+(d.allergens.join(', ')||'none')));
           $('messages').append(choice);
         }
-        if (x.order) track(x.order).catch(warn);
+        if (x.order) {
+          openedRoute=x.order.status!=='CANCELLED';
+          track(x.order,openedRoute,x.kind==='placed').catch(warn);
+        }
       }
-      scrollDown();
+      if(!openedRoute) scrollDown();
     });
     await refresh();
   } catch(e) { warn(e); log.remove(); reply.textContent='Couldn’t finish this request. Check your cart and orders before retrying.'; }
@@ -143,7 +157,7 @@ async function send(text, label) {
     busy=false;
     $('submit').disabled=false;
     reply.querySelectorAll('.actions button').forEach(button=>button.disabled=false);
-    scrollDown();
+    if(!openedRoute) scrollDown();
   }
 }
 const stages=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'];
@@ -169,7 +183,9 @@ function routeMap() {
         </pattern>
         <g id="tree"><circle cy="1" r="6" fill="#8cc38e"/><circle cx="-1" cy="-1" r="5" fill="#add6a2"/></g>
       </defs>
-      <rect width="560" height="260" fill="url(#blocks)"/>
+      <rect x="-800" y="-800" width="2160" height="1860" fill="url(#blocks)"/>
+      <path d="M255 -20Q310 -280 200 -800M304 280Q255 480 380 1100" stroke="#aad9e9" stroke-width="33"/>
+      <path d="M-800 185H0M560 85H1360M200 -800V0M200 260V1100M-500 -200L0 16M1000 520L417 270" stroke="#fff" stroke-width="12"/>
       <g fill="#cfe5be">
         <rect x="120" y="19" width="76" height="59" rx="6"/>
         <path d="M376 153h56v56h-56zM440 153h70v56h-70zM0 213h110v47H0z"/>
@@ -229,6 +245,16 @@ function deliveryCard(order) {
   title.setAttribute('role','status');
   top.append(title,eta);
   const map=routeMap(), svg=map.querySelector('svg');
+  svg.classList.add('schematic');
+  const streets=streetMap(map,order,svg.querySelector('.rider'));
+  const back=btn('←  Genie chat',()=>minimiseRoute(true),'back-chat');
+  const expand=btn('Open live map  ↗',()=>showRoute(state),'open-map');
+  const tick=el('div','','order-tick');
+  tick.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 16l7 7L26 9"/></svg>';
+  top.prepend(tick);
+  top.classList.add('trip-status');
+  map.append(back,expand);
+
   const rider=map.querySelector('.rider'), pickup=map.querySelector('.pickup');
   const journey=map.querySelector('.journey'), covered=map.querySelector('.covered');
   covered.setAttribute('d',journey.getAttribute('d'));
@@ -246,12 +272,18 @@ function deliveryCard(order) {
   const cancel=btn('Cancel delivery',()=>send('cancel order '+order.order_id),'outline');
   bottom.append(info,cancel);
   const offline=el('small','','reconnect');
-  card.append(top,map,steps,bottom,offline);
+  const sheet=el('section','','trip-sheet');
+  const banner=el('div','Order placed!','order-burst');
+  banner.setAttribute('aria-hidden','true');
+  sheet.append(top,steps,bottom,offline);
+  card.append(map,sheet,banner);
   const shortcut=btn('',()=>showRoute(state),'route-link');
   const summary=el('div','','route-summary');
   const cancelSide=btn('Cancel order',()=>send('cancel order '+order.order_id),'outline');
   summary.append(shortcut,cancelSide);
-  const state={card,summary,order,update,sync,offline};
+  const slot=el('div','','track-slot');
+  slot.append(card);
+  const state={card,slot,summary,order,update,sync,offline,draw};
   let stage, follow=false, interval, clockOffset=0, stepSeconds=30;
   function sync(response) {
     const epoch=Date.parse(response.headers.get('date'));
@@ -262,6 +294,8 @@ function deliveryCard(order) {
   }
   function update(x) {
     state.order=x;
+    card.dataset.phase=x.status;
+    if(x.status==='CANCELLED' && selectedTrip===state) minimiseRoute(true);
     stage=stages.indexOf(x.status);
     const [text,sub]=phaseCopy[stage]||['Order cancelled','This delivery has been stopped.'];
     headline.textContent=text;
@@ -277,6 +311,7 @@ function deliveryCard(order) {
       if(i===stage) item.setAttribute('aria-current','step');
       else item.removeAttribute('aria-current');
     });
+    refreshTripLink();
     clearInterval(interval);
     if (!finished(x)) {
       interval=setInterval(draw,matchMedia('(prefers-reduced-motion: reduce)').matches?2000:80);
@@ -296,32 +331,67 @@ function deliveryCard(order) {
     if(eta.textContent!==label) eta.textContent=label;
     const approach=stage<2;
     const path=approach?pickup:journey;
-    const travelling=stage===3||stage===1;
-    const progress=stage===4?1:travelling?fraction:0;
+    // Animate the pickup leg from placement, pause at the kitchen, then deliver.
+    const progress=[fraction*.38,.38+.62*fraction,0,fraction,1][stage];
+    streets.update(stage,progress,follow);
     const point=path.getPointAtLength(path.getTotalLength()*progress);
     pickup.setAttribute('visibility',approach?'visible':'hidden');
-    rider.setAttribute('visibility',stage===0||stage===4?'hidden':'visible');
+    rider.setAttribute('visibility',stage===4?'hidden':'visible');
     rider.setAttribute('transform','translate('+point.x+' '+point.y+')');
     covered.setAttribute('stroke-dasharray',journey.getTotalLength()*progress+' 1000');
     covered.setAttribute('visibility',stage>=3?'visible':'hidden');
-    zoom.hidden=stage===0||stage===4;
+    zoom.hidden=stage===4;
     const x=Math.min(280,Math.max(0,point.x-140)), y=Math.min(130,Math.max(0,point.y-65));
     svg.setAttribute('viewBox',follow?[x,y,280,130].join(' '):'0 0 560 260');
   }
   return state;
 }
-function showRoute(state) {
+let selectedTrip=null;
+function refreshTripLink() {
+  const active=[...streams.values()].filter(s=>!finished(s.order)).sort((a,b)=>b.order.placed_at-a.order.placed_at)[0];
+  const link=$('tripLink');
+  link.hidden=!!selectedTrip||!active;
+  if(active) {
+    link.textContent='●  '+phaseCopy[stages.indexOf(active.order.status)][0]+'  ·  Track on map  →';
+    link.onclick=()=>showRoute(active);
+  }
+}
+function minimiseRoute(reveal=false) {
+  if(!selectedTrip) return;
+  const state=selectedTrip;
+  selectedTrip=null;
+  state.slot.append(state.card);
+  $('trip').hidden=true;
+  $('scroll').hidden=false;
+  state.card.classList.remove('celebrate');
+  refreshTripLink();
+  if(reveal) state.card.scrollIntoView({block:'center'});
+}
+function showRoute(state,celebrate=false) {
+  minimiseRoute();
   $('aside').classList.remove('open');
   $('intro').hidden=true;
-  state.card.scrollIntoView({block:'center'});
+  if(state.order.status==='CANCELLED') {
+    state.card.scrollIntoView({block:'center'});
+    return;
+  }
+  selectedTrip=state;
+  $('prompt').blur();
+  $('scroll').hidden=true;
+  $('trip').hidden=false;
+  $('trip').replaceChildren(state.card);
+  state.card.classList.toggle('celebrate',celebrate);
+  $('trip').scrollTop=0;
+  refreshTripLink();
+  state.draw();
 }
-async function track(order,focus=true) {
+async function track(order,focus=true,celebrate=false) {
   const id=order.order_id;
   let state=streams.get(id);
   if(!state) {
     state=deliveryCard(order);
     streams.set(id,state);
-    $('messages').append(state.card);
+    $('messages').append(state.slot);
     if(!finished(order)) $('tracking').prepend(state.summary);
   }
   // A history dialog can hold an older snapshot than the open stream.
@@ -329,7 +399,7 @@ async function track(order,focus=true) {
       stages.indexOf(order.status)>=stages.indexOf(state.order.status))||state.order===order) {
     state.update(order);
   }
-  if(focus) showRoute(state);
+  if(focus) showRoute(state,celebrate);
   if(finished(state.order)) {
     state.control?.abort();
     return;
@@ -407,7 +477,7 @@ $('close').onclick=()=>$('modal').close();
 $('prefs').onclick=$('location').onclick=editProfile;
 $('mobileBag').onclick=()=>$('aside').classList.toggle('open');
 $('closeBag').onclick=()=>$('aside').classList.remove('open');
-$('home').onclick=()=>{$('intro').hidden=false;$('scroll').scrollTop=0;};
+$('home').onclick=()=>{minimiseRoute();$('intro').hidden=false;$('scroll').scrollTop=0;};
 $('history').onclick=async()=>{
   const box=dialog('Recent orders');
   try {
