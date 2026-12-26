@@ -59,10 +59,10 @@ async def security(request: Request, call_next):
         queue.append(now)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     if path == "/":
         response.headers["Content-Security-Policy"] = (
-            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+            "default-src 'self'; img-src 'self' https://tile.openstreetmap.org; connect-src 'self' https://routing.openstreetmap.de; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
         )
     if path.startswith(("/api", "/mcp", "/engine")):
         response.headers["Cache-Control"] = "no-store"

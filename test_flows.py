@@ -52,3 +52,16 @@ def test_delivery_stream(client):
     url = f"/api/orders/{oid}/events"
     assert "CANCELLED" in client.get(url, headers=h).text
     assert client.get(url, headers=auth(client)).status_code == 409
+
+
+def test_activity_does_not_expose_checkout_arguments(client):
+    h = auth(client)
+    call(client, h, "add_to_cart", dish_id="D0001")
+    assert chat(client, h, "checkout")["kind"] == "preview"
+    response = client.post("/api/chat", headers=h, json={"text": "yes"})
+    assert '"name": "place_order"' in response.text
+    for field in ("confirmation_id", "confirm_high_value", '"args"', '"ms"'):
+        assert field not in response.text
+    tracking = chat(client, h, "where is my order?")
+    assert tracking["kind"] == "tracking"
+    assert tracking["order"]["status"] == "PLACED"

@@ -71,7 +71,7 @@ python evaluate.py
 python mcp_smoke.py http://127.0.0.1:8000
 ```
 
-The first two checks use isolated databases. The smoke script requires a running service and the official Python MCP client. It requests consent before placing and cancelling a simulated order. [Hosted run 1](https://github.com/shubhamjaju03/Twiggy-Genie/actions/runs/51938265001) exercised all eight tools with the official Python MCP SDK on both loopback and the public Cloudflare endpoint. The local suite passed **18 tests**, including JSON-RPC initialization, access control, concurrent checkout, replay, expiration, closed kitchens, multi-turn changes and both high-value confirmation steps.
+The first two checks use isolated databases. The smoke script requires a running service and the official Python MCP client. It requests consent before placing and cancelling a simulated order. [Hosted run 1](https://github.com/shubhamjaju03/Twiggy-Genie/actions/runs/51938265001) exercised all eight tools with the official Python MCP SDK on both loopback and the public Cloudflare endpoint. The local suite passed **19 tests**, including JSON-RPC initialization, access control, concurrent checkout, replay, expiration, closed kitchens, multi-turn changes and both high-value confirmation steps.
 
 ### Results on the supplied intents
 
@@ -119,6 +119,8 @@ OpenAI Codex assisted with architecture, Python services, policy enforcement, th
 
 ### Delivery map
 
-After checkout, the tracking card in chat shows the restaurant, destination, rider and countdown. Select **Follow rider** after acceptance or **Orders → View delivery** to reopen a trip. Reloading restores active deliveries. A new status updates the same card. The browser reconnects to the authenticated event stream if it drops.
+A confirmed order opens the animated tracking screen above the Genie composer. Use **Follow rider** to zoom in, **Genie chat** to dock the map in the conversation, or **Track on map** to return. You can also ask Genie to track the order. On reload the latest active trip reopens. Hosted stages last 30 seconds each. Only authenticated server updates advance the status. Motion and ETA are simulated.
 
-The map is an original schematic. Rider movement and the countdown interpolate between simulator stages using the original order time and quoted ETA. Each hosted stage lasts 30 seconds. Only a server event or authenticated order response can advance the status. No courier GPS, device location, map keys or third-party address requests are involved. AI assistance also covered the tracker implementation and browser tests.
+The default demo uses [OpenStreetMap](https://www.openstreetmap.org/copyright) street tiles and [OSRM](https://routing.openstreetmap.de/about.html) routes between a dataset restaurant and its city centre. Those services receive normal browser requests including IP and origin. The map uses public demo points even for a custom address. It never forwards private coordinates, addresses, session tokens or order IDs. A simplified path or illustrated map works during third-party outages. These public community services are for low-volume demonstrations. Use dedicated tile and routing providers before scaling. The public location index contains only city and restaurant coordinates.
+
+The activity panel shows each operation in plain language. Both Python and the Cloudflare chat boundary omit raw tool arguments and timing from activity events. AI assistance covered the map, animations, activity filters and browser checks.

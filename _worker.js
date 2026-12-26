@@ -113,8 +113,8 @@ async function route(request,env,ctx) {
     const result=await env.ASSETS.fetch(request);
     const response=new Response(result.body,result);
     response.headers.set('X-Content-Type-Options','nosniff');
-    response.headers.set('Referrer-Policy','no-referrer');
-    response.headers.set('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
+    response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
+    response.headers.set('Content-Security-Policy',"default-src 'self'; img-src 'self' https://tile.openstreetmap.org; connect-src 'self' https://routing.openstreetmap.de; frame-ancestors 'none'; base-uri 'none'; object-src 'none'");
     return response;
   }
   const from=request.headers.get('origin');
@@ -204,6 +204,7 @@ async function route(request,env,ctx) {
   await save(db,a,hash,result.state,result.changes);
   const data=result.payload;
   if (path==='/api/chat') return stream(async emit=>{
+    data.calls=data.calls.map(({name,ok})=>({name,ok}));
     for (const record of data.calls) emit('tool',record);
     for (const word of data.text.split(' ')) {emit('delta',word+' ');await wait(17);}
     emit('done',data);

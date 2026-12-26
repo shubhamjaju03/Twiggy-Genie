@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import time
 
 import httpx
 
@@ -177,7 +176,6 @@ def run_turn(uid, message, emit):
     calls = []
 
     def call(name, **params):
-        start = time.perf_counter()
         result = rpc(
             uid,
             {
@@ -187,13 +185,8 @@ def run_turn(uid, message, emit):
                 "params": {"name": name, "arguments": params},
             },
         )["result"]
-        visible = {k: v for k, v in params.items() if k != "confirmation_id"}
-        record = {
-            "name": name,
-            "args": visible,
-            "ms": round((time.perf_counter() - start) * 1000, 1),
-            "ok": not result["isError"],
-        }
+        # Public activity events contain no tool arguments, secrets or timing data.
+        record = {"name": name, "ok": not result["isError"]}
         emit(record)
         calls.append(record)
         if result["isError"]:
@@ -242,7 +235,7 @@ def run_turn(uid, message, emit):
             )
         if text in {"no", "no thanks", "nahi", "stop", "cancel"}:
             return finish("declined", "Checkout stopped. Your cart is still here.")
-        if re.search(r"\b(track|status|cancel order|cancel my order)\b", text):
+        if re.search(r"\b(track|tracking|status|gps|delivery map|where is my (?:order|food|rider)|cancel order|cancel my order)\b", text):
             if not recent:
                 return finish("clarify", "No recent order. What would you like to eat?")
             oid = re.search("tg-[a-f0-9]{12}", text)
