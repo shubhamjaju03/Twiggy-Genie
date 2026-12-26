@@ -4,6 +4,8 @@ A restaurant can describe food. Only an authenticated caller can request an acti
 
 ## Request path
 
+Cloudflare Pages serves the public web assets. Its Worker handles same-origin requests to the API and MCP paths and passes through the streaming response body. It forwards a fixed set of headers to the Render origin, including the bearer token. It rejects foreign browser origins and disables caching on dynamic responses. The Python service and its local SQLite database run on a single free instance in Singapore. Redeployments can erase this database.
+
 ```mermaid
 flowchart TD
   Browser["Genie web app"] -->|Bearer + chat| Chat["FastAPI chat and SSE"]

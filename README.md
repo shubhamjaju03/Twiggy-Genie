@@ -2,7 +2,9 @@
 
 A Python-first food ordering demo for the India AI Open. Ask in English or simple Hinglish, review a priced basket, and follow the simulated order through delivery. The web app and remote MCP clients use the same eight tools. The original dataset provides 120 restaurants, 3,000 dishes and 40 test intents in six cities.
 
-**Local build.** No live URL or external client certification is claimed. The demo does not take payments or place real orders.
+**[Launch Twiggy Genie](https://twiggy-genie-43z.pages.dev/)** · [MCP endpoint](https://twiggy-genie-43z.pages.dev/mcp) · [Verification runs](https://github.com/shubhamjaju03/Twiggy-Genie/actions)
+
+No login is required to try a fresh guest cart. Wait for “Genie is ready” on first load. The free Python origin can take a minute to wake. This demo does not take payments or place real orders. Use fictional addresses and test credentials only. The demo database is ephemeral.
 
 ## Run it
 
@@ -34,7 +36,7 @@ Try these scenarios in separate empty carts:
 Use **Streamable HTTP** at `/mcp` with a per-user bearer token. Obtain a fresh evaluation identity from the same host as the MCP endpoint. The following PowerShell example keeps the token in memory.
 
 ```powershell
-$base = 'http://127.0.0.1:8000'
+$base = 'https://twiggy-genie-43z.pages.dev'
 $body = '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 $session = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body $body
 $headers = @{ Authorization = "Bearer $($session.token)"; Accept = 'application/json, text/event-stream' }
@@ -69,7 +71,7 @@ python evaluate.py
 python mcp_smoke.py http://127.0.0.1:8000
 ```
 
-The first two checks use isolated databases. The smoke script requires a running service and the official Python MCP client. It requests consent before placing and cancelling a simulated order. The SDK check and browser rendering remain unverified in the build environment. The local suite passed **18 tests**, including JSON-RPC initialization, access control, concurrent checkout, replay, expiration, closed kitchens, multi-turn changes and both high-value confirmation steps.
+The first two checks use isolated databases. The smoke script requires a running service and the official Python MCP client. It requests consent before placing and cancelling a simulated order. [Hosted run 1](https://github.com/shubhamjaju03/Twiggy-Genie/actions/runs/51938265001) exercised all eight tools with the official Python MCP SDK on both loopback and the public Cloudflare endpoint. The local suite passed **18 tests**, including JSON-RPC initialization, access control, concurrent checkout, replay, expiration, closed kitchens, multi-turn changes and both high-value confirmation steps.
 
 ### Results on the supplied intents
 
@@ -99,7 +101,11 @@ docker build -t twiggy-genie .
 docker run --rm -p 8000:8000 -v twiggy-data:/var/lib/twiggy twiggy-genie
 ```
 
-A Render blueprint is supplied for a demonstration service. For a persistent installation, use one worker, HTTPS, durable storage and set TWIGGY_DB to a database file on that volume. A free ephemeral instance may sleep or lose sessions on restart. Verify guest signup, an authenticated MCP request, order placement and the tracking stream on the final host in a clean browser before submission. Check uptime separately through 31 January 2027.
+### Cloudflare Pages and Python
+
+The public site uses Cloudflare Pages. A Pages Worker proxies only /api/*, /health and /mcp to the Python Docker service hosted on Render in Singapore. For a new deployment, deploy the Dockerfile, set the origin in [_worker.js](_worker.js), run `python build_pages.py` and upload the resulting pages.zip to Pages. Rebuild and upload after frontend changes. Backend releases use the main branch. The optional Render blueprint uses a native Python runtime instead of Docker.
+
+For persistent storage, use one worker, HTTPS, a durable volume and set TWIGGY_DB to a database file on that volume. The free demonstration service can lose sessions, accounts and orders on restarts. The verification workflow checks the site on pushes or manual runs. It does not guarantee future uptime.
 
 ## Feature status
 

@@ -1,0 +1,56 @@
+"""CI smoke test of the public demo. Each viewport starts in a fresh incognito context."""
+
+import os
+
+from playwright.sync_api import expect, sync_playwright
+
+SITE = os.getenv("TWIGGY_SITE", "https://twiggy-genie-43z.pages.dev/")
+
+
+def check(browser, width, height):
+    context = browser.new_context(viewport={"width": width, "height": height})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    response = page.goto(SITE, wait_until="domcontentloaded", timeout=120000)
+    assert response and response.ok
+    expect(page.get_by_text("GENIE IS READY", exact=True)).to_be_visible(timeout=120000)
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.get_by_role("button", name="Orders", exact=True).click()
+    expect(page.get_by_text("Your first order will appear here.")).to_be_visible()
+    page.get_by_role("button", name="Close", exact=True).click()
+    page.get_by_text("🌶️ Spicy under ₹300", exact=True).click()
+    send = page.get_by_role("button", name="Send", exact=True)
+    expect(page.get_by_text("4 tool calls · View details")).to_be_visible(timeout=20000)
+    expect(page.get_by_text("1 × Mysore Masala Dosa", exact=False)).to_contain_text("₹272")
+    expect(page.get_by_text("1 × Mysore Masala Dosa", exact=False)).to_contain_text("18 min")
+    expect(send).to_be_enabled(timeout=15000)
+    page.get_by_role("button", name="No, keep cart").click()
+    expect(page.get_by_text("Checkout stopped.", exact=False)).to_be_visible(timeout=15000)
+    expect(send).to_be_enabled(timeout=15000)
+    if width < 800:
+        page.get_by_role("button", name="Cart", exact=True).click()
+    page.get_by_role("button", name="Review order", exact=False).click()
+    expect(send).to_be_enabled(timeout=15000)
+    page.get_by_role("button", name="Yes, place order").click(timeout=15000)
+    expect(page.get_by_text("placed. I’ll share updates here.", exact=False)).to_be_visible(
+        timeout=15000
+    )
+    expect(send).to_be_enabled(timeout=15000)
+    if width < 800:
+        page.get_by_role("button", name="Cart", exact=True).click()
+    page.get_by_role("button", name="Cancel order", exact=True).click(timeout=15000)
+    expect(page.get_by_text("· Cancelled", exact=False).first).to_be_visible(timeout=20000)
+    assert not errors, errors
+    context.close()
+    print(
+        f"Fresh Chromium {width}x{height}: guest, preview, decline, checkout, cancellation passed"
+    )
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        for size in [(1280, 720), (390, 844)]:
+            check(browser, *size)
+        browser.close()
