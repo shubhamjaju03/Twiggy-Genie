@@ -103,3 +103,15 @@ main{display:block;height:calc(100dvh - 65px)}.chat{height:100%}aside{display:no
 .chips{gap:6px}.chips button{padding:7px 10px;font-size:12px}.bottom{padding-bottom:12px}#composer{padding:8px 9px 8px 13px;gap:4px}#prompt{font-size:16px}#submit{width:38px;height:38px}}
 @media(max-width:540px){#picks{grid-template-columns:1fr 1fr;gap:10px}#picks button{aspect-ratio:1.42}.photo{inset:-20% 0}.dosa,.rice{background-position-y:0}#picks b{font-size:15px;left:11px;bottom:9px}#picks span{width:22px;line-height:22px}#intro p{font-size:14px}.caption{font-size:11px}#messages:empty{padding:0}}
 @media(max-width:380px){.brand span,#location svg{display:none}h1{font-size:41px}}
+@media(min-width:801px) and (max-height:790px){
+  .bar{height:66px}main{height:calc(100dvh - 67px)}
+  #intro{padding:26px 0 0}
+  h1{font-size:clamp(46px,4.9vw,64px);margin:12px 0}
+  #picks{margin:20px 0 14px}
+  #picks button{aspect-ratio:1.05}
+  #messages:empty{padding:0}
+  .bottom{padding:10px 4px 12px}
+  aside{padding:25px 0 15px}
+  .empty{padding:22px 0}
+  .empty svg{height:95px}
+}
